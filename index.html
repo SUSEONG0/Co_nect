@@ -1130,6 +1130,7 @@ function viewResultNow(){stop();const c=isSrv()&&srv.result?srvCalc(srv.result):
 // 서버 모드: 서버가 알려 주는 진행 상태에 맞춰 화면을 골라요
 let pitchBusy=false;
 function srvRender(){const st=srv;if(!st)return;TEAMS=st.teams;TOTAL=st.total;STEP=st.step;PICKS=st.picks;
+ if(!st.result){S.rstage=1;S.seen=false;resLoaded=false}   // 결과가 아직 없으면 새 판이에요: 지난번에 본 '최종 순위' 단계가 폰에 남아 있어도 이번엔 1차 결과부터 보여줘요
  S.team=st.team;S.leader=!!st.leader;S.leaderName=st.leader_name||'';
  if(S.editing||!st.team){S.phase='team';if(sel==null&&st.team)sel=st.team;return viewTeam()}
  if(!st.started&&!st.pitch_done){S.phase='lobby';return viewLobby()}
