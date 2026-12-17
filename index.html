@@ -1157,7 +1157,8 @@ function askCode(done){const {box,close}=window.__sheet('참여 코드를 입력
 function intro(){if(!INVEST_OPEN){tip('종료된 행사입니다');return}
  S=load();let ok=false,test=false;try{ok=localStorage.getItem(CK())==='1';test=localStorage.getItem(TK())==='1'}catch(e){}
  const joined=!!S.team&&!test;
- const {box,close}=window.__sheet('모의 투자','<p class="sheet-sub ev-sub2">팀을 응원하는 마음으로 투자해 보세요.</p><ol class="ev-steps"><li><b>1</b><span>우리 팀을 고르고 '+TEAMS+'개 팀의 발표를 들어요</span></li><li><b>2</b><span>팀장이 투자금을 <em>3개 팀</em>에 나눠서 투자해요</span></li><li><b>3</b><span>가장 많은 투자를 받은 3팀을 발표해요</span></li><li><b>4</b><span>그 팀에 투자한 팀은 <em>보너스</em>를 받고, 받은 투자금과 합쳐 순위를 정해요</span></li></ol><button type="button" class="primary sh-save">'+(joined?'이어서 하기':'시작하기')+'</button>');
+ const {box,close}=window.__sheet('모의 투자','<p class="sheet-sub ev-sub2">팀을 응원하는 마음으로 투자해 보세요.</p><ol class="ev-steps"><li><b>1</b><span>우리 팀을 고르고 '+TEAMS+'개 팀의 발표를 들어요</span></li><li><b>2</b><span>팀장이 투자금을 <em>3개 팀</em>에 나눠서 투자해요</span></li><li><b>3</b><span>가장 많은 투자를 받은 3팀을 발표해요</span></li><li><b>4</b><span>그 팀에 투자한 팀은 <em>보너스</em>를 받고, 받은 투자금과 합쳐 순위를 정해요</span></li></ol><button type="button" class="primary sh-save">'+(joined?'이어서 하기':'시작하기')+'</button><button type="button" class="inv-link" id="inv-recode" style="margin-top:8px">다른 참여 코드로 들어가기</button>');
+ box.querySelector('#inv-recode').onclick=()=>{try{localStorage.removeItem(CK());localStorage.removeItem(TK())}catch(e){}close();setTimeout(()=>askCode(()=>enter()),230)};   // 본 코드로 들어왔다가 테스트 코드로 바꾸고 싶을 때(또는 반대로)
  const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{close();setTimeout(()=>{if(!test&&(joined||ok))enter();else askCode(mode=>{enter()})},230)}}
 $('event-invest').onclick=intro;
 $('event-invest').style.display=INVEST_VISIBLE?'':'none';
