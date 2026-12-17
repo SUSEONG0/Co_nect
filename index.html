@@ -1027,7 +1027,8 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 // ----- 화면들 -----
 // 아래에 고정된 버튼 줄이 내용을 가리지 않게, 버튼 줄 높이만큼 아래 여백을 둬요(화면이 보일 때 다시 재요)
 function fit(){const bar=$('inv-view').querySelector('.inv-bar');$('inv-view').style.paddingBottom=(bar?bar.offsetHeight+20:0)+'px'}
-function view(h,title){$('inv-view').innerHTML=h;fit();if(title)$('inv-title').textContent=title+(isSrv()&&srv.arena==='test'?' · 리허설':'');window.scrollTo(0,0);const m=document.querySelector('main');m&&(m.scrollTop=0)}
+function view(h,title,keep){const m=document.querySelector('main'),y=m?m.scrollTop:0,wy=window.scrollY;$('inv-view').innerHTML=h;fit();if(title)$('inv-title').textContent=title+(isSrv()&&srv.arena==='test'?' · 리허설':'');
+ if(keep){if(m)m.scrollTop=y;window.scrollTo(0,wy)}else{window.scrollTo(0,0);m&&(m.scrollTop=0)}}   // keep: 투자금을 +/−할 때처럼 같은 화면을 다시 그릴 땐 보던 위치를 그대로 둬요
 function viewTeam(){stop();
  const NT=isSrv()?srv.teams:TEAMS;
  view('<div class="inv-hero"><h2>우리 팀을 선택해 주세요</h2><p>'+(isSrv()?'내가 속한 팀을 골라 주세요.<br>고르면 바로 발표를 들을 수 있어요.':'내가 속한 팀을 골라 주세요.<br>모두가 팀을 고르면 발표가 시작돼요.')+'</p></div><div class="inv-teams">'+
@@ -1042,10 +1043,10 @@ function viewPitch(){stop();
  const unk=isSrv()&&!srv.leader_known;
  const lead=unk?'팀장은 다음 단계에서 정해져요':S.leader?'팀장은 <b>나</b>예요':'팀장은 <b>'+escH(S.leaderName)+'</b>님이에요';
  view('<div class="inv-hero" style="margin-top:14px"><span class="inv-badge"><i></i>발표 중</span></div><div class="inv-live"><span class="ring"></span><span class="ring r2"></span><span class="face">'+mascot(TC[S.team-1])+'</span></div><div class="inv-hero"><h2>'+(isSrv()?srv.teams:TEAMS)+'개 팀이 발표하고 있어요</h2><p>모든 발표를 들은 뒤에<br>아래 버튼을 눌러 다음으로 넘어가 주세요.</p></div><div class="inv-role">'+tav(S.team)+'<span><strong>우리 팀 '+S.team+'팀</strong><small>'+lead+'</small></span>'+(unk?'':'<span class="tag">'+(S.leader?'팀장':'팀원')+'</span>')+'</div><button type="button" class="inv-redo">팀을 잘못 골랐나요? 다시 고르기</button><div class="inv-bar"><button type="button" class="primary" id="inv-heard">발표를 모두 들었어요</button></div>','모의 투자')}
-function viewBet(){stop();const left=TOTAL-used(),ok=S.picks.length===PICKS&&left===0;
+function viewBet(keep){stop();const left=TOTAL-used(),ok=S.picks.length===PICKS&&left===0;
  const grid=Array.from({length:isSrv()?srv.teams:TEAMS},(_,i)=>i+1).filter(t=>t!==S.team).map(t=>{const on=S.picks.includes(t),off=!on&&S.picks.length>=PICKS;return '<button type="button" class="inv-tb'+(on?' on':'')+(off?' off':'')+'" data-t="'+t+'" aria-pressed="'+on+'">'+mascot(TC[t-1])+t+'팀</button>'}).join('');
  const rows=S.picks.length?S.picks.map(t=>'<div class="inv-pick">'+tav(t)+'<div class="mid"><strong>'+t+'팀</strong><div class="bar"><i style="width:'+Math.round((S.amt[t]||0)/TOTAL*100)+'%"></i></div></div><div class="stp"><button type="button" data-d="-1" data-t="'+t+'" aria-label="'+t+'팀 투자금 줄이기"'+((S.amt[t]||0)<=0?' disabled':'')+'>−</button><b>'+won(S.amt[t]||0)+'</b><button type="button" data-d="1" data-t="'+t+'" aria-label="'+t+'팀 투자금 늘리기"'+(left<=0?' disabled':'')+'>+</button></div></div>').join(''):'<div class="inv-empty">위에서 투자할 팀 '+PICKS+'개를 골라 주세요</div>';
- view('<div class="inv-hero"><h2>팀장님, '+PICKS+'팀에 투자해 주세요</h2><p>우리 팀('+S.team+'팀)을 뺀 팀 중 <b>'+PICKS+'팀</b>을 골라<br>투자금을 나눠 주세요.</p></div><div class="inv-budget"><div class="row"><small>우리 팀 투자금</small><b>'+won(TOTAL)+'</b></div><div class="left">남은 금액 <b>'+won(left)+'</b> · '+won(STEP)+' 단위</div></div><div class="inv-grid">'+grid+'</div><div class="inv-picks">'+rows+'</div><div class="inv-bar"><div class="inv-actions"><button type="button" class="ghost" id="inv-even"'+(S.picks.length===PICKS?'':' disabled')+'>균등 배분</button><button type="button" class="primary" id="inv-ok"'+(ok?'':' disabled')+'>투자 확정</button></div></div>','투자하기')}
+ view('<div class="inv-hero"><h2>팀장님, '+PICKS+'팀에 투자해 주세요</h2><p>우리 팀('+S.team+'팀)을 뺀 팀 중 <b>'+PICKS+'팀</b>을 골라<br>투자금을 나눠 주세요.</p></div><div class="inv-budget"><div class="row"><small>우리 팀 투자금</small><b>'+won(TOTAL)+'</b></div><div class="left">남은 금액 <b>'+won(left)+'</b> · '+won(STEP)+' 단위</div></div><div class="inv-grid">'+grid+'</div><div class="inv-picks">'+rows+'</div><div class="inv-bar"><div class="inv-actions"><button type="button" class="ghost" id="inv-even"'+(S.picks.length===PICKS?'':' disabled')+'>균등 배분</button><button type="button" class="primary" id="inv-ok"'+(ok?'':' disabled')+'>투자 확정</button></div></div>','투자하기',keep)}
 // 1차 집계(받은 투자금) -> 보너스(1·2·3위 팀에 투자한 팀이 투자금의 50/30/10%) -> 최종 순위(보너스 합계)
 // 다른 팀의 투자는 샘플이에요(항상 같은 결과가 나오게 시드를 고정).
 function calc(){const r=rng(20261210),bets={},tot=Array(TEAMS+1).fill(0);
@@ -1119,9 +1120,9 @@ $('inv-view').addEventListener('click',e=>{const b=e.target.closest('button');if
   box.querySelector('.sh-no').onclick=close;const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{close();
    if(MODE==='server'){srvCall('invest_pitch_done').then(st=>{srv=st;setTimeout(render,RM()?0:220)}).catch(()=>tip('넘어가지 못했어요. 다시 시도해 주세요'));return}
    S.phase=S.leader?'bet':'wait2';save();setTimeout(render,RM()?0:220)};return}
- if(b.classList.contains('inv-tb')){const t=+b.dataset.t,i=S.picks.indexOf(t);if(i>=0){S.picks.splice(i,1);delete S.amt[t]}else if(S.picks.length<PICKS){S.picks.push(t);S.amt[t]=0}else return;save();viewBet();return}
- if(b.dataset.d){const t=+b.dataset.t,d=+b.dataset.d*STEP,left=TOTAL-used(),cur=S.amt[t]||0;if(d>0&&left<STEP)return;if(d<0&&cur<STEP)return;S.amt[t]=cur+d;save();viewBet();return}
- if(b.id==='inv-even'){const k=TOTAL/STEP,base=Math.floor(k/PICKS);S.picks.forEach((t,i)=>S.amt[t]=(base+(i<k-base*PICKS?1:0))*STEP);save();viewBet();return}
+ if(b.classList.contains('inv-tb')){const t=+b.dataset.t,i=S.picks.indexOf(t);if(i>=0){S.picks.splice(i,1);delete S.amt[t]}else if(S.picks.length<PICKS){S.picks.push(t);S.amt[t]=0}else return;save();viewBet(true);return}
+ if(b.dataset.d){const t=+b.dataset.t,d=+b.dataset.d*STEP,left=TOTAL-used(),cur=S.amt[t]||0;if(d>0&&left<STEP)return;if(d<0&&cur<STEP)return;S.amt[t]=cur+d;save();viewBet(true);return}
+ if(b.id==='inv-even'){const k=TOTAL/STEP,base=Math.floor(k/PICKS);S.picks.forEach((t,i)=>S.amt[t]=(base+(i<k-base*PICKS?1:0))*STEP);save();viewBet(true);return}
  if(b.id==='inv-ok'&&!b.disabled){const rows=S.picks.map(t=>'<div class="inv-pick" style="padding:10px 0">'+tav(t)+'<div class="mid"><strong>'+t+'팀</strong></div><b>'+won(S.amt[t])+'</b></div>').join('');
   const {box,close}=window.__sheet('이대로 투자할까요?','<div class="inv-picks" style="margin:4px 0 14px">'+rows+'</div><p class="sheet-sub ev-sub2" style="margin-bottom:14px">확정하면 바꿀 수 없어요.</p><div class="inv-actions"><button type="button" class="ghost sh-no">다시 볼게요</button><button type="button" class="primary sh-save">투자 확정</button></div>');
   box.querySelector('.sh-no').onclick=close;const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{close();
