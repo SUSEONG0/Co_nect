@@ -1027,7 +1027,7 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 // ----- 화면들 -----
 // 아래에 고정된 버튼 줄이 내용을 가리지 않게, 버튼 줄 높이만큼 아래 여백을 둬요(화면이 보일 때 다시 재요)
 function fit(){const bar=$('inv-view').querySelector('.inv-bar');$('inv-view').style.paddingBottom=(bar?bar.offsetHeight+20:0)+'px'}
-function view(h,title){$('inv-view').innerHTML=h;fit();if(title)$('inv-title').textContent=title;window.scrollTo(0,0);const m=document.querySelector('main');m&&(m.scrollTop=0)}
+function view(h,title){$('inv-view').innerHTML=h;fit();if(title)$('inv-title').textContent=title+(isSrv()&&srv.arena==='test'?' · 리허설':'');window.scrollTo(0,0);const m=document.querySelector('main');m&&(m.scrollTop=0)}
 function viewTeam(){stop();
  const NT=isSrv()?srv.teams:TEAMS;
  view('<div class="inv-hero"><h2>우리 팀을 선택해 주세요</h2><p>'+(isSrv()?'내가 속한 팀을 골라 주세요.<br>고르면 바로 발표를 들을 수 있어요.':'내가 속한 팀을 골라 주세요.<br>모두가 팀을 고르면 발표가 시작돼요.')+'</p></div><div class="inv-teams">'+
@@ -1073,7 +1073,7 @@ function viewResult(){stop();const c=isSrv()&&srv.result?srvCalc(srv.result):cal
  const my=S.team,top3=c.final.slice(0,3),d=c.detail[my]||[],inTop=c.rank[my]<=3;
  const bd=(d.length?d.map(x=>'<div class="li"><span>'+x.team+'팀 ('+x.rank+'위)에 '+won(x.amt)+' × '+RP[x.rank-1]+'%</span><b>+'+won(x.bonus)+'</b></div>').join(''):'<div class="li"><span>1~3위 팀에 투자하지 못했어요</span><b>+0만원</b></div>')+
   '<div class="li"><span>받은 투자금 '+won(c.tot[my])+' × '+RV+'%</span><b>+'+won(c.rec[my])+'</b></div><div class="sum"><span>우리 팀 점수</span><b>'+won(c.score[my])+'</b></div>';
- view('<div class="inv-hero"><h2>최종 순위</h2><p>보너스와 받은 투자금을 더한 점수가 높은 3팀이에요.</p></div><div class="inv-rank">'+top3.map((t,i)=>'<div class="inv-r r'+Math.min(c.rank[t],3)+(t===my?' me':'')+'"><span class="no">'+c.rank[t]+'</span>'+tav(t)+'<span class="mid"><strong>'+t+'팀'+(t===my?'<span class="me-tag">우리 팀</span>':'')+'</strong><small>보너스 +'+won(c.bonus[t])+' · 받은 투자 +'+won(c.rec[t])+'</small></span><span class="amt plus">'+won(c.score[t])+'</span></div>').join('')+'</div><div class="inv-bd"><h3>우리 팀 점수 내역</h3>'+bd+'</div><p class="inv-note">'+(inTop?'우리 팀이 최종 <b>'+ordRank(c,my)+'</b>예요! 축하해요 🎉':'우리 팀은 최종 <b>'+ordRank(c,my)+'</b>예요.')+'</p><div class="inv-bar"><button type="button" class="primary" id="inv-home">홈으로</button><button type="button" class="inv-link" id="inv-back1">1차 투자 결과 다시 보기</button>'+(isSrv()?'':'<button type="button" class="inv-link" id="inv-reset">처음부터 다시 해보기 (시연용)</button>')+'</div>','최종 순위');
+ view('<div class="inv-hero"><h2>최종 순위</h2><p>보너스와 받은 투자금을 더한 점수가 높은 3팀이에요.</p></div><div class="inv-rank">'+top3.map((t,i)=>'<div class="inv-r r'+Math.min(c.rank[t],3)+(t===my?' me':'')+'"><span class="no">'+c.rank[t]+'</span>'+tav(t)+'<span class="mid"><strong>'+t+'팀'+(t===my?'<span class="me-tag">우리 팀</span>':'')+'</strong><small>보너스 +'+won(c.bonus[t])+' · 받은 투자 +'+won(c.rec[t])+'</small></span><span class="amt plus">'+won(c.score[t])+'</span></div>').join('')+'</div><div class="inv-bd"><h3>우리 팀 점수 내역</h3>'+bd+'</div><p class="inv-note">'+(inTop?'우리 팀이 최종 <b>'+ordRank(c,my)+'</b>예요! 축하해요 🎉':'우리 팀은 최종 <b>'+ordRank(c,my)+'</b>예요.')+'</p><div class="inv-bar"><button type="button" class="primary" id="inv-home">홈으로</button><button type="button" class="inv-link" id="inv-back1">1차 투자 결과 다시 보기</button>'+(isSrv()?(srv.arena==='test'?'<button type="button" class="inv-link" id="inv-reset-test">리허설 처음부터 다시 (모두 초기화)</button>':''):'<button type="button" class="inv-link" id="inv-reset">처음부터 다시 해보기 (시연용)</button>')+'</div>','최종 순위');
  if(!S.seen){S.seen=true;save();if(inTop)setTimeout(()=>{try{window.__confetti&&window.__confetti()}catch(e){}},350)}}
 // 서버 모드: 서버가 알려 주는 진행 상태에 맞춰 화면을 골라요
 function srvRender(){const st=srv;if(!st)return;TEAMS=st.teams;TOTAL=st.total;STEP=st.step;PICKS=st.picks;
@@ -1087,7 +1087,7 @@ function srvRender(){const st=srv;if(!st)return;TEAMS=st.teams;TOTAL=st.total;ST
 function viewWaitSrv(){stop();
  const ttl=()=>(srv.leader||srv.my_team_bet)?'다른 팀의 투자를 기다리고 있어요':'팀장 '+escH(srv.leader_name||'')+'님이 투자하고 있어요';
  view('<div class="inv-wait"><span class="big" aria-hidden="true">'+mascot(TC[(S.team||1)-1])+'</span><strong id="inv-wt"></strong><p id="inv-ws"></p><div class="inv-prog"><i id="inv-pb"></i></div><div class="inv-cnt" id="inv-pc"></div></div>','모의 투자');
- const paint=()=>{$('inv-wt').textContent=ttl();$('inv-ws').textContent=(srv.leader||srv.my_team_bet)?'모든 팀이 투자를 마치면 결과가 나와요.':'우리 팀의 투자와 다른 팀의 투자가 끝나면 결과가 나와요.';$('inv-pb').style.width=Math.round(srv.bets_done/srv.teams*100)+'%';$('inv-pc').textContent=srv.bets_done+' / '+srv.teams+'팀 투자 완료'};paint();
+ const paint=()=>{$('inv-wt').textContent=ttl();$('inv-ws').textContent=(srv.leader||srv.my_team_bet)?'모든 팀이 투자를 마치면 결과가 나와요.':'우리 팀의 투자와 다른 팀의 투자가 끝나면 결과가 나와요.';$('inv-pb').style.width=Math.min(100,Math.round(srv.bets_done/(srv.bets_needed||srv.teams)*100))+'%';$('inv-pc').textContent=srv.bets_done+' / '+(srv.bets_needed||srv.teams)+'팀 투자 완료'};paint();
  timer=setInterval(async()=>{try{const st=await srvCall('invest_state');if($('invest').hidden){stop();return}srv=st;
    if(st.result||(st.leader&&!st.my_team_bet)){stop();srvRender();return}paint()}catch(e){}},3000)}
 // ----- 흐름 -----
@@ -1099,8 +1099,7 @@ function render(){if(MODE==='server')return srvRender();switch(S.phase){
  case 'wait2':return viewWait(S.leader?{title:'다른 팀의 투자를 기다리고 있어요',sub:'모든 팀이 투자를 마치면 결과가 나와요.',total:TEAMS,unit:'팀',from:Math.max(1,TEAMS-6),tick:420,next:()=>{S.phase='result';save();render()}}:{title:'팀장 '+escH(S.leaderName)+'님이 투자하고 있어요',sub:'우리 팀의 투자와 다른 팀의 투자가 끝나면 결과가 나와요.',total:TEAMS,unit:'팀',from:1,tick:520,next:()=>{S.phase='result';save();render()}});
  case 'result':return viewResult()}}
 function enter(){stop();S=load();sel=null;srv=null;if(!INVEST_OPEN){tip('종료된 행사입니다');return}
- let test=false;try{test=localStorage.getItem(TK())==='1'}catch(e){}
- MODE=(test||!live())?'local':'server';
+ MODE=live()?'server':'local';   // 테스트 코드는 '리허설 판', 본 코드는 '실제 판'(서버가 구분해요). 로그인이 없을 때만 앱 안 시연
  if(MODE==='local'){render();show('invest');fit();return}
  // 실제 행사: 서버에서 내 진행 상태를 가져와요
  $('inv-view').innerHTML='<div class="inv-wait"><div class="sk-wrap" style="width:100%;padding:0 4px">'+skRows(4)+'</div></div>';$('inv-title').textContent='모의 투자';show('invest');
@@ -1131,6 +1130,8 @@ $('inv-view').addEventListener('click',e=>{const b=e.target.closest('button');if
  if(b.id==='inv-bonus'){const stopL=window.__showLoad?window.__showLoad('보너스를 정산하고 있어요'):()=>{};setTimeout(()=>{S.rstage=2;save();render();stopL()},RM()?0:1300);return}
  if(b.id==='inv-back1'){S.rstage=1;save();render();return}
  if(b.id==='inv-home'){stop();show('mypage');return}
+ if(b.id==='inv-reset-test'){const {box,close}=window.__sheet('리허설을 처음부터 다시 할까요?','<p class="sheet-sub ev-sub2" style="margin:0 0 16px">리허설에 참여한 <b>모든 사람</b>의 팀, 투자, 결과가 지워져요. 실제 행사 기록은 그대로예요.</p><div class="inv-actions"><button type="button" class="ghost sh-no">취소</button><button type="button" class="primary sh-save">모두 초기화</button></div>');
+  box.querySelector('.sh-no').onclick=close;const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{go.disabled=true;srvCall('invest_reset_test').then(st=>{close();srv=st;S.rstage=1;S.seen=false;S.editing=false;S.picks=[];S.amt={};setTimeout(render,RM()?0:220)}).catch(()=>{go.disabled=false;tip('초기화하지 못했어요')})};return}
  if(b.id==='inv-reset'){stop();S=fresh();save();sel=null;render();return}});
 addEventListener('resize',()=>{if(!$('invest').hidden)fit()});
 $('inv-back').onclick=()=>{stop();show('mypage')};
@@ -1145,7 +1146,7 @@ function intro(){if(!INVEST_OPEN){tip('종료된 행사입니다');return}
  S=load();let ok=false,test=false;try{ok=localStorage.getItem(CK())==='1';test=localStorage.getItem(TK())==='1'}catch(e){}
  const joined=!!S.team&&!test;
  const {box,close}=window.__sheet('모의 투자','<p class="sheet-sub ev-sub2">팀을 응원하는 마음으로 투자해 보세요.</p><ol class="ev-steps"><li><b>1</b><span>우리 팀을 고르고 '+TEAMS+'개 팀의 발표를 들어요</span></li><li><b>2</b><span>팀장이 투자금을 <em>3개 팀</em>에 나눠서 투자해요</span></li><li><b>3</b><span>가장 많은 투자를 받은 3팀을 발표해요</span></li><li><b>4</b><span>그 팀에 투자한 팀은 <em>보너스</em>를 받고, 받은 투자금과 합쳐 순위를 정해요</span></li></ol><button type="button" class="primary sh-save">'+(joined?'이어서 하기':'시작하기')+'</button>');
- const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{close();setTimeout(()=>{if(!test&&(joined||ok))enter();else askCode(mode=>{if(mode==='test')window.__invest.reset();enter()})},230)}}
+ const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{close();setTimeout(()=>{if(!test&&(joined||ok))enter();else askCode(mode=>{enter()})},230)}}
 $('event-invest').onclick=intro;
 $('event-invest').style.display=INVEST_VISIBLE?'':'none';
 window.__invest={reset:()=>{S=fresh();save()},state:()=>S,enter};
