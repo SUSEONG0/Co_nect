@@ -1019,6 +1019,7 @@ const TC=['#5485F5','#F47B68','#A17AEA','#34C759','#F5A524','#FF6B9A','#2FB5B0',
 const NAMES=['한예진','김민성','강재원','엄주원','원유청','오세린','정도현','최하윤','한지우','김민지'];
 const won=n=>n.toLocaleString('ko-KR')+'만원';
 const uid=()=>((window.__getUser&&window.__getUser())||{}).id||'guest';
+const PITCH_SCREEN=false;   // 발표 듣는 중 화면 스위치: 발표는 행사장에서 직접 들으니 앱에서는 건너뛰고 바로 투자로 가요(true 로 바꾸면 다시 보여요)
 const KEY=()=>'co-invest-'+uid(),CK=()=>'co-code-invest-'+uid(),DK=()=>'co-done-invest-'+uid(),BK=()=>'co-badge-shown-'+uid(),TK=()=>'co-test-invest-'+uid();
 const fresh=()=>({phase:'team',team:null,leader:false,leaderName:'',picks:[],amt:{},rstage:1});
 const load=()=>{try{return Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY())))}catch(e){return fresh()}};
@@ -1042,7 +1043,7 @@ function view(h,title,keep){const m=document.querySelector('main'),y=m?m.scrollT
  if(keep){if(m)m.scrollTop=y;window.scrollTo(0,wy)}else{window.scrollTo(0,0);m&&(m.scrollTop=0)}}   // keep: 투자금을 +/−할 때처럼 같은 화면을 다시 그릴 땐 보던 위치를 그대로 둬요
 function viewTeam(){stop();
  const NT=isSrv()?srv.teams:TEAMS;
- view('<div class="inv-hero"><h2>우리 팀을 선택해 주세요</h2><p>'+(isSrv()?'내가 속한 팀을 골라 주세요.<br>고르면 바로 발표를 들을 수 있어요.':'내가 속한 팀을 골라 주세요.<br>모두가 팀을 고르면 발표가 시작돼요.')+'</p></div><div class="inv-teams">'+
+ view('<div class="inv-hero"><h2>우리 팀을 선택해 주세요</h2><p>'+(isSrv()?'내가 속한 팀을 골라 주세요.<br>고르면 팀원이 모일 때까지 기다려요.':'내가 속한 팀을 골라 주세요.<br>모두가 팀을 고르면 투자가 시작돼요.')+'</p></div><div class="inv-teams">'+
   Array.from({length:NT},(_,i)=>i+1).map(t=>'<button type="button" class="inv-t'+(sel===t?' on':'')+'" data-t="'+t+'" aria-pressed="'+(sel===t)+'">'+tav(t)+'<span><strong>'+t+'팀</strong><small>'+(isSrv()?(srv.team_counts[t-1]||0):shown(t))+'명</small></span></button>').join('')+
   '</div><div class="inv-bar"><button type="button" class="primary" id="inv-go"'+(sel?'':' disabled')+'>'+(sel?(isSrv()&&srv.team===sel?'지금 '+sel+'팀이에요':sel+'팀으로 결정'):'팀을 선택해 주세요')+'</button></div>','모의 투자')}
 // 가짜 진행 막대: 다른 참가자/팀이 끝내는 걸 기다리는 느낌만 내요
@@ -1054,7 +1055,9 @@ function viewPitch(){stop();
  const unk=isSrv()&&!srv.leader_known;
  const lead=unk?'팀장은 다음 단계에서 정해져요':S.leader?'팀장은 <b>나</b>예요':'팀장은 <b>'+escH(S.leaderName)+'</b>님이에요';
  view('<div class="inv-hero" style="margin-top:14px"><span class="inv-badge"><i></i>발표 중</span></div><div class="inv-live"><span class="ring"></span><span class="ring r2"></span><span class="face">'+mascot(TC[S.team-1])+'</span></div><div class="inv-hero"><h2>'+(isSrv()?srv.teams:TEAMS)+'개 팀이 발표하고 있어요</h2><p>모든 발표를 들은 뒤에<br>아래 버튼을 눌러 다음으로 넘어가 주세요.</p></div><div class="inv-role">'+tav(S.team)+'<span><strong>우리 팀 '+S.team+'팀</strong><small>'+lead+'</small></span>'+(unk?'':'<span class="tag">'+(S.leader?'팀장':'팀원')+'</span>')+'</div><button type="button" class="inv-redo">팀을 잘못 골랐나요? 다시 고르기</button><div class="inv-bar"><button type="button" class="primary" id="inv-heard">발표를 모두 들었어요</button></div>','모의 투자')}
-function viewBet(keep){stop();const left=TOTAL-used(),ok=S.picks.length===PICKS&&left===0;
+function viewBet(keep){stop();if(isSrv()){timer=setInterval(async()=>{try{const st=await srvCall('invest_state');if($('invest').hidden){stop();return}srv=st;   // 접속 신호 + 팀장이 바뀌었는지 확인
+   if(!st.leader||st.my_team_bet||st.result){stop();srvRender()}}catch(e){}},10000)}
+ const left=TOTAL-used(),ok=S.picks.length===PICKS&&left===0;
  const grid=Array.from({length:isSrv()?srv.teams:TEAMS},(_,i)=>i+1).filter(t=>t!==S.team).map(t=>{const on=S.picks.includes(t),off=!on&&S.picks.length>=PICKS;return '<button type="button" class="inv-tb'+(on?' on':'')+(off?' off':'')+'" data-t="'+t+'" aria-pressed="'+on+'">'+mascot(TC[t-1])+t+'팀</button>'}).join('');
  const rows=S.picks.length?S.picks.map(t=>'<div class="inv-pick">'+tav(t)+'<div class="mid"><strong>'+t+'팀</strong><div class="bar"><i style="width:'+Math.round((S.amt[t]||0)/TOTAL*100)+'%"></i></div></div><div class="stp"><button type="button" data-d="-1" data-t="'+t+'" aria-label="'+t+'팀 투자금 줄이기"'+((S.amt[t]||0)<=0?' disabled':'')+'>−</button><b>'+won(S.amt[t]||0)+'</b><button type="button" data-d="1" data-t="'+t+'" aria-label="'+t+'팀 투자금 늘리기"'+(left<=0?' disabled':'')+'>+</button></div></div>').join(''):'<div class="inv-empty">위에서 투자할 팀 '+PICKS+'개를 골라 주세요</div>';
  view('<div class="inv-hero"><h2>팀장님, '+PICKS+'팀에 투자해 주세요</h2><p>우리 팀('+S.team+'팀)을 뺀 팀 중 <b>'+PICKS+'팀</b>을 골라<br>투자금을 나눠 주세요.</p></div><div class="inv-budget"><div class="row"><small>우리 팀 투자금</small><b>'+won(TOTAL)+'</b></div><div class="left">남은 금액 <b>'+won(left)+'</b> · '+won(STEP)+' 단위</div></div><div class="inv-grid">'+grid+'</div><div class="inv-picks">'+rows+'</div><div class="inv-bar"><div class="inv-actions"><button type="button" class="ghost" id="inv-even"'+(S.picks.length===PICKS?'':' disabled')+'>균등 배분</button><button type="button" class="primary" id="inv-ok"'+(ok?'':' disabled')+'>투자 확정</button></div></div>','투자하기',keep)}
@@ -1088,13 +1091,33 @@ function viewResult(){stop();const c=isSrv()&&srv.result?srvCalc(srv.result):cal
  view('<div class="inv-hero"><h2>최종 순위</h2><p>보너스와 받은 투자금을 더한 점수가 높은 3팀이에요.</p></div><div class="inv-rank">'+top3.map((t,i)=>'<div class="inv-r r'+Math.min(c.rank[t],3)+(t===my?' me':'')+'"><span class="no">'+c.rank[t]+'</span>'+tav(t)+'<span class="mid"><strong>'+t+'팀'+(t===my?'<span class="me-tag">우리 팀</span>':'')+'</strong><small>보너스 <b>+'+won(c.bonus[t]).replace('만원','')+'</b> · 투자 <b>+'+won(c.rec[t]).replace('만원','')+'</b></small></span><span class="amt plus">'+won(c.score[t])+'</span></div>').join('')+'</div><div class="inv-bd"><h3>우리 팀 점수 내역</h3>'+bd+'</div><p class="inv-note">'+(inTop?'우리 팀이 최종 <b>'+ordRank(c,my)+'</b>예요! 축하해요 🎉':'우리 팀은 최종 <b>'+ordRank(c,my)+'</b>예요.')+'</p><div class="inv-bar inv-bar-end"><button type="button" class="inv-link" id="inv-back1">1차 투자 결과 다시 보기</button>'+(isSrv()?(srv.arena==='test'?'<button type="button" class="inv-link" id="inv-reset-test">리허설 처음부터 다시 (모두 초기화)</button>':''):'<button type="button" class="inv-link" id="inv-reset">처음부터 다시 해보기 (시연용)</button>')+'<button type="button" class="primary" id="inv-home">홈으로</button></div>','최종 순위');
  if(!S.seen){S.seen=true;save();if(inTop)setTimeout(()=>{try{window.__confetti&&window.__confetti()}catch(e){}},350)}}
 // 서버 모드: 서버가 알려 주는 진행 상태에 맞춰 화면을 골라요
+let pitchBusy=false;
 function srvRender(){const st=srv;if(!st)return;TEAMS=st.teams;TOTAL=st.total;STEP=st.step;PICKS=st.picks;
  S.team=st.team;S.leader=!!st.leader;S.leaderName=st.leader_name||'';
  if(S.editing||!st.team){S.phase='team';if(sel==null&&st.team)sel=st.team;return viewTeam()}
- if(!st.pitch_done){S.phase='pitch';return viewPitch()}
+ if(!st.started&&!st.pitch_done){S.phase='lobby';return viewLobby()}
+ if(!st.pitch_done){S.phase='pitch';if(PITCH_SCREEN)return viewPitch();
+  if(pitchBusy)return;pitchBusy=true;   // 발표 화면을 건너뛰면서 '발표 끝남'을 서버에 알려요
+  $('inv-view').innerHTML='<div class="inv-wait"><div class="sk-wrap" style="width:100%;padding:0 4px">'+skRows(3)+'</div></div>';
+  srvCall('invest_pitch_done').then(r=>{pitchBusy=false;srv=r;srvRender()}).catch(()=>{pitchBusy=false;setTimeout(srvRender,2000)});return}
  if(st.result){S.phase='result';return viewResult()}
  if(st.leader&&!st.my_team_bet){S.phase='bet';return viewBet()}
  S.phase='wait2';return viewWaitSrv()}
+// 팀을 고른 뒤 대기 화면: 팀별 현재 인원과 준비 상태를 보여주고, 모든 팀이 준비되면 함께 발표 화면으로 넘어가요
+function viewLobby(){stop();
+ const need=srv.ready_needed||srv.teams,size=srv.team_size||4;
+ const state=()=>{const rd=new Set(srv.ready_teams||[]);return {rd,mineReady:rd.has(S.team)}};
+ view('<div class="inv-hero" style="margin-top:6px"><h2 id="inv-lt"></h2><p id="inv-ls"></p></div><div class="inv-prog"><i id="inv-pb"></i></div><div class="inv-cnt" id="inv-pc"></div><div class="inv-teams inv-status" id="inv-grid"></div><button type="button" class="inv-redo">팀을 잘못 골랐나요? 다시 고르기</button><div class="inv-bar" id="inv-lbar"></div>','모의 투자');
+ const paint=()=>{const {rd,mineReady}=state(),done=(srv.ready_teams||[]).filter(t=>srv.arena!=='test'||(srv.team_counts[t-1]>0)).length;
+  $('inv-lt').textContent=mineReady?'다른 팀을 기다리고 있어요':'팀원이 모이고 있어요';
+  $('inv-ls').innerHTML=S.leader?(mineReady?'모든 팀이 준비되면 투자가 시작돼요.':'우리 팀이 모였다면<br>아래 버튼을 눌러 주세요.'):(mineReady?'모든 팀이 준비되면 투자가 시작돼요.':'팀장 <b>'+escH(srv.leader_name||'')+'</b>님이 팀 전원을 확인하면<br>준비가 완료돼요.');
+  $('inv-pb').style.width=Math.min(100,Math.round(done/need*100))+'%';$('inv-pc').textContent=done+' / '+need+'팀 준비 완료';
+  $('inv-grid').innerHTML=Array.from({length:srv.teams},(_,i)=>i+1).map(t=>{const ok=rd.has(t),n=srv.team_counts[t-1]||0,empty=srv.arena==='test'&&!ok&&n===0;
+   return '<div class="inv-t '+(ok?'st-done':empty?'st-empty':'st-wait')+(t===S.team?' mine':'')+'">'+tav(t)+'<span><strong>'+t+'팀'+(t===S.team?'<span class="me-tag">우리 팀</span>':'')+'</strong><small>'+(empty?'팀원 없음':(ok?'✓ ':'')+n+'/'+size+'명')+'</small></span></div>'}).join('');
+  $('inv-lbar').innerHTML=S.leader&&!mineReady?'<button type="button" class="primary" id="inv-ready">팀 전원 확인</button>':'<button type="button" class="primary" disabled>'+(mineReady?'우리 팀은 준비 완료':'팀장이 확인하면 준비돼요')+'</button>'};paint();
+ timer=setInterval(async()=>{try{const st=await srvCall('invest_state');if($('invest').hidden){stop();return}srv=st;if(S.editing)return;
+   S.leader=!!st.leader;S.leaderName=st.leader_name||'';
+   if(st.started||st.pitch_done||!st.team){stop();srvRender();return}paint()}catch(e){}},3000)}
 // 서버 모드의 기다리는 화면: 실제 진행 상황(몇 팀이 투자했는지)을 3초마다 확인해요
 function viewWaitSrv(){stop();
  const ttl=()=>(srv.leader||srv.my_team_bet)?'다른 팀의 투자를 기다리고 있어요':'팀장 '+escH(srv.leader_name||'')+'님이 투자하고 있어요';
@@ -1109,8 +1132,8 @@ function viewWaitSrv(){stop();
 // ----- 흐름 -----
 function render(){if(MODE==='server')return srvRender();switch(S.phase){
  case 'team':return viewTeam();
- case 'wait1':return viewWait({title:'다른 참가자들이 팀을 고르고 있어요',sub:'모두 고르면 발표가 시작돼요.',total:PEOPLE,unit:'명',redo:true,from:Math.max(1,Math.floor(PEOPLE*.4)),next:()=>{S.phase='pitch';save();render()}});
- case 'pitch':return viewPitch();
+ case 'wait1':return viewWait({title:'다른 참가자들이 팀을 고르고 있어요',sub:'모두 고르면 투자가 시작돼요.',total:PEOPLE,unit:'명',redo:true,from:Math.max(1,Math.floor(PEOPLE*.4)),next:()=>{S.phase='pitch';save();render()}});
+ case 'pitch':if(PITCH_SCREEN)return viewPitch();S.phase=S.leader?'bet':'wait2';save();return render();
  case 'bet':return viewBet();
  case 'wait2':return viewWait(S.leader?{title:'다른 팀의 투자를 기다리고 있어요',sub:'모든 팀이 투자를 마치면 결과가 나와요.',total:TEAMS,unit:'팀',from:Math.max(1,TEAMS-6),tick:420,next:()=>{S.phase='result';save();render()}}:{title:'팀장 '+escH(S.leaderName)+'님이 투자하고 있어요',sub:'우리 팀의 투자와 다른 팀의 투자가 끝나면 결과가 나와요.',total:TEAMS,unit:'팀',from:1,tick:520,next:()=>{S.phase='result';save();render()}});
  case 'result':return viewResult()}}
@@ -1133,7 +1156,9 @@ $('inv-view').addEventListener('click',e=>{const b=e.target.closest('button');if
    srvCall('invest_join',{p_team:sel}).then(st=>{srv=st;S.editing=false;S.picks=[];S.amt={};render()}).catch(e=>{b.disabled=false;const m=String((e&&e.message)||'');tip(m.includes('team_locked')?'우리 팀이 이미 투자해서 팀을 바꿀 수 없어요':'팀을 정하지 못했어요. 다시 시도해 주세요')});return}
   S.team=sel;assignLeader();S.phase='wait1';save();render();return}
  if(b.classList.contains('inv-redo')){if(MODE==='server'){stop();S.editing=true;sel=srv&&srv.team||null;render();return}stop();S.phase='team';S.team=null;S.leader=false;S.leaderName='';S.picks=[];S.amt={};sel=null;save();render();return}
- if(b.id==='inv-heard'){const {box,close}=window.__sheet('모든 발표를 들으셨나요?','<p class="sheet-sub ev-sub2">'+(MODE==='server'?'다음 단계에서 팀장이 정해지고, 팀장이 팀을 대표해 투자해요.':S.leader?'다음 단계에서 팀장으로서 투자를 하게 돼요.':'다음 단계에서는 팀장이 우리 팀 투자를 해요.')+'</p><div class="inv-actions" style="margin-top:6px"><button type="button" class="ghost sh-no">아직이요</button><button type="button" class="primary sh-save">네, 넘어갈게요</button></div>');
+ if(b.id==='inv-ready'){const {box,close}=window.__sheet('팀 전원이 모였나요?','<p class="sheet-sub ev-sub2">확인하면 우리 팀은 준비 완료가 되고,<br>다른 팀이 모두 준비되면 투자가 시작돼요.</p><div class="inv-actions" style="margin-top:6px"><button type="button" class="ghost sh-no">아직이요</button><button type="button" class="primary sh-save">네, 모였어요</button></div>');
+  box.querySelector('.sh-no').onclick=close;const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{go.disabled=true;srvCall('invest_team_confirm').then(st=>{srv=st;close();setTimeout(srvRender,RM()?0:220)}).catch(()=>{go.disabled=false;tip('확인하지 못했어요. 다시 시도해 주세요')})};return}
+ if(b.id==='inv-heard'){const {box,close}=window.__sheet('모든 발표를 들으셨나요?','<p class="sheet-sub ev-sub2">'+(MODE==='server'?(S.leader?'다음 단계에서 팀장으로서 투자를 하게 돼요.':'다음 단계에서는 팀장이 우리 팀 투자를 해요.'):S.leader?'다음 단계에서 팀장으로서 투자를 하게 돼요.':'다음 단계에서는 팀장이 우리 팀 투자를 해요.')+'</p><div class="inv-actions" style="margin-top:6px"><button type="button" class="ghost sh-no">아직이요</button><button type="button" class="primary sh-save">네, 넘어갈게요</button></div>');
   box.querySelector('.sh-no').onclick=close;const go=box.querySelector('.sh-save');go.disabled=false;go.onclick=()=>{close();
    if(MODE==='server'){srvCall('invest_pitch_done').then(st=>{srv=st;setTimeout(render,RM()?0:220)}).catch(()=>tip('넘어가지 못했어요. 다시 시도해 주세요'));return}
    S.phase=S.leader?'bet':'wait2';save();setTimeout(render,RM()?0:220)};return}
@@ -1158,7 +1183,9 @@ $('inv-view').addEventListener('click',e=>{const b=e.target.closest('button');if
 addEventListener('resize',()=>{if(!$('invest').hidden)fit()});
 $('inv-back').onclick=()=>{const {box,close}=window.__sheet('이벤트를 나갈까요?','<p class="sheet-sub ev-sub2">다시 들어오려면 참여 코드를 입력해야 해요.</p><div class="inv-actions"><button type="button" class="ghost" id="inv-stay">계속하기</button><button type="button" class="primary" id="inv-leave">나가기</button></div>');
  box.querySelector('#inv-stay').onclick=close;
- box.querySelector('#inv-leave').onclick=()=>{try{localStorage.removeItem(CK());localStorage.removeItem(TK())}catch(e){}close();stop();show('mypage')}};   // 확인 후 나가면 기억된 참여 코드를 지워서, 다시 들어올 때 코드를 새로 입력해요
+ box.querySelector('#inv-leave').onclick=()=>{try{localStorage.removeItem(CK());localStorage.removeItem(TK())}catch(e){}
+  if(isSrv())window.__sb.rpc('invest_leave').then(()=>{},()=>{});   // 내가 팀장이면 같은 팀의 접속 중인 사람에게 팀장을 넘겨요
+  close();stop();show('mypage')}};   // 확인 후 나가면 기억된 참여 코드를 지워서, 다시 들어올 때 코드를 새로 입력해요
 // ----- 입장: 안내 시트 -> 참여 코드 -> 입장 (다른 이벤트와 같은 방식) -----
 function askCode(done){const {box,close}=window.__sheet('참여 코드를 입력해 주세요','<p class="sheet-sub ev-sub2">현장에서 안내받은 4자리 코드예요.</p><div class="code-row" id="code-row"><i></i><i></i><i></i><i></i></div><p class="code-err" id="code-err" aria-live="polite"></p><input id="code-in" class="code-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="참여 코드">');
  const inp=box.querySelector('#code-in'),cells=[...box.querySelectorAll('#code-row i')],err=box.querySelector('#code-err'),row=box.querySelector('#code-row');

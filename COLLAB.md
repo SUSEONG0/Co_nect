@@ -66,6 +66,8 @@
 | `33-invest-arenas.sql` | 모의 투자 판 분리: 테스트 코드=리허설 판(여러 명이 같이 연습, 사람이 있는 팀이 모두 투자하면 결과), 본 코드=실제 판. `arena` 열 추가, `invest_reset_test`(리허설만 비움) | **대기** |
 | `34-invest-status.sql` | 모의 투자 기다리는 화면에서 투자를 마친 팀을 초록색으로 표시하기 위해 `invest_state`에 `bet_teams` 추가 | 완료 (2026-12-17, `bet_teams` 확인) |
 | `35-badges.sql` | 배지(`user_badges`, `badge_holders()`, `invest_claim_badge()`(자동), 운영자용 `invest_award_badges()`) | 완료 (2026-12-17) |
+| `36-invest-lobby.sql` | 모의 투자 팀 대기 화면: 팀 준비(4명 이상 또는 팀장 '팀 전원 확인') → 모든 팀 준비 시 동시 시작, 팀장 = 가장 먼저 들어온 사람, `force_start` 스위치 | 완료 (2026-12-17) |
+| `37-leader-failover.sql` | 팀장이 자리를 비우면(신호 120초 끊김/'나가기') 같은 팀의 접속 중인 사람 중 한 명이 팀장 이어받기(`last_seen`, `leader_timeout`, `invest_leave()`) | 완료 (2026-12-17) |
 
 `run-all-pending.sql`은 04~08을 합친 예전 파일입니다(최신 SQL은 포함하지 않음).
 
@@ -80,6 +82,8 @@
 ## 변경 기록 (최신이 위)
 
 ### 2026-12-17
+- **팀장 이탈 시 자동 교체.** 앱이 접속 신호를 보내고(투자 화면은 10초마다), 팀장 신호가 120초 끊기거나 '나가기'를 누르면 같은 팀의 접속 중인 사람 중 무작위 1명이 팀장을 이어받음(투자 전 팀만). 서버 `supabase/37-leader-failover.sql` 실행 필요. 모의 투자 발표 화면은 스위치 `PITCH_SCREEN=false`로 숨김(발표 후 앱 사용).
+- **모의 투자 팀 대기 화면.** 팀을 고르면 11팀의 현재 인원(n/4명)과 준비 상태(초록색)가 보이는 대기 화면. 팀은 4명 이상이거나 팀장이 "팀 전원 확인"을 누르면 준비 완료, 모든 팀(리허설은 사람이 있는 팀)이 준비되면 전원이 동시에 발표로. 팀장은 그 팀에 가장 먼저 들어온 사람(이전의 "발표 후 무작위"는 폐지). 서버 `supabase/36-invest-lobby.sql` 실행 필요. 운영자 강제 시작: `update invest_config set value='true' where key='force_start';`(끝나면 false). 실제 판 비울 때 `invest_team_ready`·`invest_started`(arena='real')도 같이 지울 것.
 - **배지(모의 투자 1위).** 이름 옆에 배지를 달고(커뮤니티 글·댓글, 탐색 목록), 누르면 설명 팝업. 본 코드 판 1등 팀은 "홈으로"를 누를 때 "배지 획득!" 팝업(한 번만). 부여는 자동: "홈으로" 때 앱이 `invest_claim_badge()`를 부르면 서버가 1위인지 확인해 줌(공동 1위는 모두). 아직 안 누른 사람까지 한꺼번에는 운영자가 `select public.invest_award_badges();`. 서버 `supabase/35-badges.sql` 실행 필요.
 - 모의 투자: 뒤로 가기 시 "이벤트를 나갈까요?" 확인(나가면 코드 다시 입력), 최종 순위에선 뒤로 가기 숨김, 실제 판은 "홈으로" 후 코드 없이 최종 순위만, 점수 줄 한 줄 표기.
 - 모의 투자 안내 시트에 "다른 참여 코드로 들어가기" 링크 추가(기억된 코드를 지우고 다시 입력 → 본 코드↔테스트 코드 전환). 본 코드로 시험 삼아 들어가 실제 판에 남은 기록은 운영자 SQL로 비움(`delete from invest_bets/leaders/members where arena='real'`).
