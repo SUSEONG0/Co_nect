@@ -745,7 +745,7 @@ askCode.ok=okd;askCode.test=()=>{try{return localStorage.getItem(tkey())==='1'}c
   const inp=box.querySelector('#code-in'),cells=[...box.querySelectorAll('#code-row i')],err=box.querySelector('#code-err'),row=box.querySelector('#code-row');
   const paint=()=>cells.forEach((c,i)=>{c.textContent=inp.value[i]||'';c.classList.toggle('on',i===Math.min(inp.value.length,3))});
   inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4);err.textContent='';paint();
-   if(inp.value.length===4)handleCode('rotation',{inp,err,row,cells,paint,onOk:mode=>{try{if(mode==='real'){localStorage.setItem(key(),'1');localStorage.removeItem(tkey())}else localStorage.setItem(tkey(),'1')}catch(e){}close();done(mode)}})};
+   if(inp.value.length===4)handleCode('rotation',{inp,err,row,cells,paint,onOk:mode=>{try{if(mode!=='test'){localStorage.setItem(key(),'1');localStorage.removeItem(tkey())}else localStorage.setItem(tkey(),'1')}catch(e){}close();done(mode)}})};
   box.addEventListener('click',()=>inp.focus());paint();setTimeout(()=>inp.focus(),60)}}
 {const sp=show;show=function(id){if(id!=='rotation')clearInterval(timerId);sp(id);if(id==='mypage')refresh()}}
 paintCard();
@@ -1143,7 +1143,7 @@ function enter(){stop();S=load();sel=null;srv=null;if(!INVEST_OPEN){tip('종료�
  // 실제 행사: 서버에서 내 진행 상태를 가져와요
  $('inv-view').innerHTML='<div class="inv-wait"><div class="sk-wrap" style="width:100%;padding:0 4px">'+skRows(4)+'</div></div>';$('inv-title').textContent='모의 투자';show('invest');
  srvCall('invest_state').then(st=>{srv=st;S.editing=false;let dn=false;try{dn=localStorage.getItem(DK())==='1'}catch(e){}
-  if(dn&&st.arena==='real'&&st.result)S.rstage=2;else if(dn)try{localStorage.removeItem(DK())}catch(e){}
+  if(dn&&st.arena!=='test'&&st.result)S.rstage=2;else if(dn)try{localStorage.removeItem(DK())}catch(e){}
   render();fit()}).catch(e=>{const m=String((e&&e.message)||'');
   if(m.includes('no_access')){try{localStorage.removeItem(CK())}catch(_){}show('mypage');tip('참여 코드를 다시 입력해 주세요');setTimeout(()=>askCode(()=>enter()),350)}
   else{show('mypage');tip(/PGRST202|Could not find/.test(m+((e&&e.code)||''))?'모의 투자를 준비하고 있어요':'불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요')}})}
@@ -1172,7 +1172,7 @@ $('inv-view').addEventListener('click',e=>{const b=e.target.closest('button');if
    S.phase='wait2';save();setTimeout(render,RM()?0:220)};return}
  if(b.id==='inv-bonus'){const stopL=window.__showLoad?window.__showLoad('보너스를 정산하고 있어요'):()=>{};setTimeout(()=>{S.rstage=2;save();render();stopL()},RM()?0:1300);return}
  if(b.id==='inv-back1'){S.rstage=1;save();render();return}
- if(b.id==='inv-home'){let won=false;if(isSrv()&&srv.arena==='real'&&srv.result){try{localStorage.setItem(DK(),'1')}catch(e){}
+ if(b.id==='inv-home'){let won=false;if(isSrv()&&srv.arena!=='test'&&srv.result){try{localStorage.setItem(DK(),'1')}catch(e){}
    try{const c=srvCalc(srv.result);won=c.rank[S.team]===1&&localStorage.getItem(BK())!=='1';if(won)localStorage.setItem(BK(),'1')}catch(e){}}
   if(won){stop();show('mypage');   // 서버가 1위인지 확인하고 배지를 줘요. 받았을 때만 팝업
    window.__sb.rpc('invest_claim_badge').then(({data,error})=>{if(!error&&data===true)setTimeout(badgeToast,350);else try{localStorage.removeItem(BK())}catch(e){}}).catch(()=>{try{localStorage.removeItem(BK())}catch(e){}});return}   // 실제 판은 '홈으로'로 행사 끝: 다음부터는 코드 없이 최종 순위만 보여요(리허설은 해당 없음)
@@ -1191,7 +1191,7 @@ function askCode(done){const {box,close}=window.__sheet('참여 코드를 입력
  const inp=box.querySelector('#code-in'),cells=[...box.querySelectorAll('#code-row i')],err=box.querySelector('#code-err'),row=box.querySelector('#code-row');
  const paint=()=>cells.forEach((c,i)=>{c.textContent=inp.value[i]||'';c.classList.toggle('on',i===Math.min(inp.value.length,3))});
  inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4);err.textContent='';paint();
-  if(inp.value.length===4)handleCode('invest',{inp,err,row,cells,paint,onOk:mode=>{try{if(mode==='real'){localStorage.setItem(CK(),'1');localStorage.removeItem(TK())}else localStorage.setItem(TK(),'1')}catch(e){}close();setTimeout(()=>done(mode),230)}})};
+  if(inp.value.length===4)handleCode('invest',{inp,err,row,cells,paint,onOk:mode=>{try{if(mode!=='test'){localStorage.setItem(CK(),'1');localStorage.removeItem(TK())}else localStorage.setItem(TK(),'1')}catch(e){}close();setTimeout(()=>done(mode),230)}})};
  box.addEventListener('click',()=>inp.focus());paint();setTimeout(()=>inp.focus(),60)}
 function badgeToast(){const {box,close}=window.__sheet('배지 획득!','<div style="text-align:center;padding:2px 0 6px"><img src="assets/badge-invest-1.webp?v=1" alt="" style="width:110px;height:110px;object-fit:contain"><p class="sheet-sub ev-sub2" style="margin-top:8px">모의 투자 1위 배지를 받았어요!<br>이름 옆에 배지가 표시돼요.</p></div><button type="button" class="primary sh-save">확인</button>');const b=box.querySelector('.sh-save');b.disabled=false;b.onclick=()=>{close();window.__loadBadges&&window.__loadBadges()}}
 function intro(){if(!INVEST_OPEN){tip('종료된 행사입니다');return}
